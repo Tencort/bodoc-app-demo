@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>보험점수 사유 인앱메시지 — Variant A</title>
+<!--
+  Role: Braze Custom HTML IAM 프리뷰(예시값) — 보험점수-사유 v0001 Variant A (카드 = 점검한 범위(연결된 보험 수))
+  Key Features: 홈 하단 플로팅 칩 → 누르면 같은 메시지 안에서 아래로 끌어 닫는 긴 시트(손잡이·위쪽 딤·✕)로 펼침, 확인 필요 사유 최대 3개 + 이상 없음 최대 3개(전체 5줄), 항목마다 오른쪽 라벨,
+                Liquid 가 판정·abort(확인 필요 2개 미만이면 미발송), 계산값은 #iam-data 로 넘기고 목록은 JavaScript 가 그린다
+  Dependencies: 없음(단일 파일 인라인). 이미지 1장은 Media Library placeholder — 업로드 후 CDN URL 로 치환
+  Notes: workspace/bodoc/braze-iam/보험점수-사유/build.py 가 생성한다 — 이 파일을 직접 고치지 않는다.
+         JavaScript 안에 중괄호 두 개 연속을 쓰지 않는다(Braze Liquid 파서가 태그로 오인).
+         CTA 딥링크 bodoc://action/GoPublish — Android 규칙상 딥링크 핸들러에서 closeMessage() 를 호출하지 않는다
+-->
+<style>
+  :root {
+    --ink:#191F28; --t2:#333D4B; --sub:#8B95A1; --g1:#F4F5F7; --g2:#F2F4F6; --line:#E5E8EB;
+    --primary:#16C5FF; --blue:#1E86FA; --white:#FFFFFF; --dim:rgba(6,24,40,.45);
+    --font:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  }
+  @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+  .font-bold     { font-family: 'Pretendard'; font-weight: 700; letter-spacing: -0.5px; }
+  .font-semibold { font-family: 'Pretendard'; font-weight: 600; letter-spacing: -0.5px; }
+  .font-medium   { font-family: 'Pretendard'; font-weight: 500; }
+  .font-regular  { font-family: 'Pretendard'; font-weight: 400; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; }
+  body { font-family:var(--font); background:transparent; color:var(--ink); word-break:keep-all; -webkit-font-smoothing:antialiased; overflow:hidden; }
+  button { font:inherit; border:0; background:none; color:inherit; cursor:pointer; }
+
+  /* 1단계 플로팅 칩(v12 확정 디자인): 딤 없이 홈 하단에 뜬다. 칩 밖을 누르면 메시지가 닫힌다 — HTML IAM 은 화면 전체를 덮어 칩 밖 터치가 앱으로 가지 않기 때문 */
+  #iam-shield { position:fixed; inset:0; background:transparent; }
+  #iam-chip { position:fixed; left:12px; right:12px; margin:0 auto; max-width:576px; bottom:calc(150px + env(safe-area-inset-bottom, 0px)); height:62px;
+    padding:0 14px 0 12px; background:var(--white); border-radius:16px; box-shadow:0 6px 20px rgba(0,0,0,.12);
+    display:flex; align-items:center; gap:12px; text-align:left; animation:chipIn .4s cubic-bezier(.2,.9,.3,1) both; }
+  #iam-chip-score { flex:none; width:38px; height:38px; border-radius:50%; background:var(--primary); color:var(--white); display:grid; place-items:center; font-size:13px; letter-spacing:-.3px; }
+  #iam-chip-text { flex:1; min-width:0; }
+  #iam-chip-title { display:block; font-size:15px; line-height:21px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #iam-chip-sub { display:block; font-size:13px; line-height:18px; color:var(--sub); }
+  #iam-chip-chev { flex:none; width:8px; height:13px; color:#B0B8C1; }
+  /* 2단계: 칩을 누르면 body.open — 칩·가림막을 걷고 딤과 시트를 띄운다 */
+  body.open #iam-shield, body.open #iam-chip { display:none; }
+  body:not(.open) #iam-dim, body:not(.open) #iam-sheet { display:none; }
+
+  /* 위쪽 딤: 시트가 앱 위에 떠 있다는 신호. 눌러도 닫힌다 */
+  #iam-dim { position:fixed; inset:0; background:var(--dim); animation:dimIn .24s ease both; }
+  /* 긴 시트: 위쪽만 비우고 둥근 모서리 + 손잡이. 아래로 끌면 따라 내려간다 */
+  #iam-sheet { position:fixed; left:0; right:0; margin:0 auto; max-width:600px; bottom:0; top:max(40px, calc(env(safe-area-inset-top, 0px) + 12px));
+    background:var(--white); border-radius:24px 24px 0 0; display:flex; flex-direction:column; touch-action:none;
+    transition:transform .3s cubic-bezier(.2,.9,.3,1); animation:sheetIn .32s cubic-bezier(.2,.9,.3,1) both; }
+  #iam-sheet.drag { transition:none; }
+  #iam-grab { flex:none; height:28px; display:grid; place-items:center; }
+  /* 끌기가 안 되는 기기 대비 명시적 닫기(iam.md 2026-11-17 예외 조건) */
+  #iam-close { position:absolute; top:12px; right:12px; z-index:2; width:38px; height:38px; border-radius:50%; display:grid; place-items:center; color:#8B95A1; }
+  #iam-close svg { width:16px; height:16px; }
+  #iam-grab-bar { display:block; width:40px; height:4px; border-radius:2px; background:#D1D6DB; }
+  #iam-body { flex:1; min-height:0; overflow-y:auto; padding-bottom:20px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  #iam-body::-webkit-scrollbar { display:none; }
+
+  #iam-header { padding:0 24px; margin-top:20px; font-size:22px; line-height:30px; letter-spacing:-.6px; color:var(--ink); }
+  #iam-hero { display:block; width:124px; height:124px; margin:20px auto 0; object-fit:contain; }
+
+  #iam-card { margin:22px 24px 0; height:72px; border-radius:16px; background:var(--g1); display:flex; align-items:center; padding:0 18px 0 24px; gap:17px; }
+  #iam-card-icon { flex:none; width:20px; height:20px; border-radius:50%; background:var(--blue); color:var(--white); display:grid; place-items:center; }
+  #iam-card-icon svg { width:13px; height:13px; }
+  #iam-card-text { flex:1; min-width:0; }
+  #iam-card-title { display:block; font-size:17px; line-height:24px; color:var(--t2); }
+  #iam-card-sub { display:block; font-size:14px; line-height:20px; color:var(--sub); letter-spacing:-.3px; margin-top:1px; }
+  .gp { flex:none; height:25px; padding:0 10px; border-radius:999px; background:#E5E8EB; color:#4E5968; font-size:13px; line-height:25px; letter-spacing:-.2px; }
+
+  /* 연결선 목록 + 항목마다 오른쪽 라벨 — 「확인 필요」는 버튼이 아니라 알림 라벨 */
+  #iam-checklist { padding:0 20px 0 24px; margin-top:26px; }
+  .st { position:relative; display:flex; gap:15px; min-height:64px; }
+  .st:not(:last-child)::after { content:''; position:absolute; left:14px; top:36px; bottom:4px; width:1.5px; background:var(--line); border-radius:1px; }
+  .dot { flex:none; width:29px; height:29px; border-radius:50%; background:#E8F8FF; color:var(--blue); display:grid; place-items:center; }
+  .dot svg { width:15px; height:15px; }
+  .tx { flex:1; min-width:0; }
+  .tx b { display:block; font-size:17px; line-height:24px; color:var(--t2); margin-top:2px; }
+  .tx small { display:block; font-size:14px; line-height:20px; color:var(--sub); letter-spacing:-.3px; }
+  .tag { flex:none; align-self:flex-start; margin-top:2px; height:25px; padding:0 10px; border-radius:999px; background:var(--primary); color:var(--white); font-size:13px; line-height:25px; letter-spacing:-.2px; }
+  .st.ok .dot { background:var(--g2); color:#B0B8C1; }
+  .st.ok b { color:#8B95A1; } .st.ok small { color:#A7AFB7; }
+  .okm { flex:none; align-self:flex-start; margin-top:5px; font-size:13px; color:#8B939C; display:inline-flex; align-items:center; gap:3px; padding-right:2px; }
+  .okm svg { width:12px; height:12px; }
+
+  #iam-foot { flex:none; position:relative; padding:0 19px max(6px, env(safe-area-inset-bottom, 6px)); background:var(--white); }
+  #iam-foot::before { content:''; position:absolute; left:0; right:0; top:-24px; height:24px; background:linear-gradient(rgba(255,255,255,0), var(--white)); pointer-events:none; }
+  #iam-cta-primary { width:100%; height:54px; border-radius:18px; background:var(--primary); color:var(--white); font-size:17px; letter-spacing:-.3px; }
+  #iam-cta-primary:active { opacity:.85; }
+  #iam-note { text-align:center; font-size:13px; line-height:18px; color:var(--sub); letter-spacing:-.2px; margin-top:16px; }
+
+  /* 낮은 화면(Braze 프리뷰 360x640 등): 오브제·간격을 줄여 확인 필요 3줄이 버튼 위에 보이게 */
+  @media (max-height: 700px) {
+    #iam-sheet { top:max(28px, calc(env(safe-area-inset-top, 0px) + 8px)); }
+    #iam-header { margin-top:10px; }
+    #iam-hero { width:84px; height:84px; margin-top:12px; }
+    #iam-card { margin-top:14px; height:66px; }
+    #iam-checklist { margin-top:20px; }
+    .st { min-height:58px; }
+  }
+  @keyframes chipIn { from { transform:translateY(20px); opacity:0; } to { transform:none; opacity:1; } }
+  @keyframes dimIn { from { opacity:0; } to { opacity:1; } }
+  @keyframes sheetIn { from { transform:translateY(40px); opacity:0; } to { transform:none; opacity:1; } }
+  @media (prefers-reduced-motion: reduce) { #iam-chip, #iam-dim, #iam-sheet { animation:none; transition:none; } }
+</style>
+</head>
+<body>
+  <div id="iam-data" hidden data-score="68.4" data-ins="3" data-price-chk="1" data-price-ok="0" data-exp="1" data-exp-date="2027년 3월" data-renewal="2" data-paid="1" data-paid-date="2026년 12월" data-silson="1"></div>
+  <div id="iam-shield"></div>
+  <button id="iam-chip" aria-label="보험점수 이유 확인하기">
+    <span id="iam-chip-score" class="font-bold"></span>
+    <span id="iam-chip-text"><b id="iam-chip-title" class="font-bold">내 보험점수 <span id="iam-chip-score-full"></span>점, 이유가 궁금하다면</b><small id="iam-chip-sub" class="font-regular">눌러서 확인하기</small></span>
+    <svg id="iam-chip-chev" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5l5 5-5 5"/></svg>
+  </button>
+  <div id="iam-dim"></div>
+  <section id="iam-sheet" role="dialog" aria-modal="true" aria-labelledby="iam-header">
+    <div id="iam-grab"><span id="iam-grab-bar"></span></div>
+    <button id="iam-close" aria-label="닫기"><svg id="iam-close-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+    <div id="iam-body">
+      <h1 id="iam-header" class="font-bold">확인이 필요한 부분을<br>점검해 봤어요</h1>
+      <img id="iam-hero" src="magnifier.png" alt="서류를 비추는 돋보기">
+      <div id="iam-card">
+        <span id="iam-card-icon"><svg id="iam-card-list-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M5 12h14M5 17h9"/></svg></span>
+        <div id="iam-card-text"><b id="iam-card-title" class="font-semibold">연결된 보험 <span id="iam-card-ins"></span>건을 점검했어요</b><small id="iam-card-sub" class="font-regular">보험료, 만기, 갱신, 납입, 실손</small></div>
+      </div>
+      <div id="iam-checklist"></div>
+    </div>
+    <div id="iam-foot">
+      <button id="iam-cta-primary" class="font-semibold">전문가에게 확인받기</button>
+      <p id="iam-note" class="font-regular">평균은 보닥 이용자 기준이에요</p>
+    </div>
+  </section>
+  <script>
+  window.brazeBridge = {
+    logClick: function (label) { try { parent.postMessage({ iam: 'click', label: label || '' }, '*'); } catch (e) { /* 단독으로 열면 부모가 없다 */ } },
+    closeMessage: function () { try { parent.postMessage({ iam: 'close' }, '*'); } catch (e) { /* 단독으로 열면 부모가 없다 */ } }
+  };
+  // Braze 밖에서는 ab.BridgeReady 가 오지 않아 버튼 배선이 안 된다 — 문서가 다 읽히면 대신 쏴 준다
+  document.addEventListener('DOMContentLoaded', function () { document.dispatchEvent(new Event('ab.BridgeReady')); });
+  </script>
+  <script>
+  // ── 1. 목록 그리기: Liquid 가 넘긴 값(#iam-data)으로 확인 필요 → 이상 없음 순서, 최대 5줄 ──
+  (function () {
+    var d = document.getElementById('iam-data').dataset;
+    var num = function (k) { var n = parseFloat(d[k]); return isNaN(n) ? 0 : n; };
+    var IC = {
+      won: '<path d="M12 3.5a8.5 8.5 0 1 1 0 17a8.5 8.5 0 0 1 0-17zM7.5 9l1.8 6 2.7-6 2.7 6 1.8-6M7 11.6h10"/>',
+      cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+      cyc: '<path d="M19.5 12a7.5 7.5 0 0 1-13 5.1M4.5 12a7.5 7.5 0 0 1 13-5.1"/><path d="M17.8 3.6v3.5h-3.5M6.2 20.4v-3.5h3.5"/>',
+      ok: '<path d="M6 12.5l4 4 8-8.5"/>'
+    };
+    var CHECK = '<path d="M2.5 6.2l2.3 2.3 4.7-4.9"/>';
+    var rows = [];
+    if (num('priceChk')) rows.push([0, 'won', '보험료 수준', '보닥 이용자 평균보다 많아요']);
+    if (num('exp') > 0) rows.push([0, 'cal', num('exp') > 1 ? '1년 안에 만기되는 보험 ' + num('exp') + '개' : '1년 안에 만기되는 보험',
+                                  (num('exp') > 1 ? '가장 빠른 만기는 ' + d.expDate + '이에요' : d.expDate + '에 만기돼요')]);
+    if (num('renewal') > 0) rows.push([0, 'cyc', '갱신형 보험 ' + num('renewal') + '개', '갱신할 때 보험료가 바뀔 수 있어요']);
+    if (num('priceOk')) rows.push([1, 'ok', '보험료 수준', '보닥 이용자 평균보다 많지 않아요']);
+    if (num('paid') > 0) rows.push([1, 'ok', '곧 납입이 끝나는 보험', d.paidDate + '에 납입이 끝나요']);
+    // 실손이 2개 이상이면 「이상 없음」이 중복 보유를 보증하는 것처럼 읽혀서 1개일 때만 보여준다(카피 검수 P1)
+    if (num('silson') === 1) rows.push([1, 'ok', '실손보험 1개', '실손보험이 1개 연결돼 있어요']);
+    rows = rows.slice(0, 5);
+    var html = '';
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i], n = i + 1;
+      html += '<div id="iam-item-' + n + '" class="st' + (r[0] ? ' ok' : '') + '">'
+        + '<span id="iam-item-' + n + '-dot" class="dot"><svg id="iam-item-' + n + '-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (r[0] ? '2.6' : '2') + '" stroke-linecap="round" stroke-linejoin="round">' + IC[r[1]] + '</svg></span>'
+        + '<div id="iam-item-' + n + '-text" class="tx"><b id="iam-item-' + n + '-title" class="' + (r[0] ? 'font-semibold' : 'font-bold') + '">' + r[2] + '</b>'
+        + '<small id="iam-item-' + n + '-sub" class="font-regular">' + r[3] + '</small></div>'
+        + (r[0] ? '<span id="iam-item-' + n + '-label" class="okm font-semibold"><svg id="iam-item-' + n + '-check" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + CHECK + '</svg>이상 없음</span>'
+                : '<span id="iam-item-' + n + '-label" class="tag font-bold">확인 필요</span>')
+        + '</div>';
+    }
+    document.getElementById('iam-checklist').innerHTML = html;
+    var set = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
+    set('iam-card-ins', num('ins'));
+    set('iam-card-score', d.score);
+    set('iam-chip-score-full', d.score);
+    set('iam-chip-score', String(Math.floor(num('score'))));
+  })();
+
+  // ── 2. brazeBridge 정본 — 모든 호출은 BridgeReady 콜백 안에서만 (craft §1) ──
+  window.brazeBridge = window.brazeBridge || window.appboyBridge || {};
+  brazeBridge.BridgeReady = function (cb) {
+    if (document.readyState !== 'loading') { cb(); }
+    else { document.addEventListener('ab.BridgeReady', cb); }
+  };
+  brazeBridge.BridgeReady(function () {
+    var sheet = document.getElementById('iam-sheet'), dim = document.getElementById('iam-dim'), body = document.getElementById('iam-body');
+    // 칩 탭 — 같은 메시지 안에서 시트로 펼친다. 본문 클릭(인자 없는 logClick)으로 남겨 버튼 클릭과 구분한다(craft §2)
+    document.getElementById('iam-chip').addEventListener('click', function () {
+      brazeBridge.logClick();
+      document.body.classList.add('open');
+    });
+    // 칩 밖 첫 터치 — 메시지 닫기(앱 조작을 막지 않으려고)
+    document.getElementById('iam-shield').addEventListener('pointerdown', function () {
+      brazeBridge.closeMessage();
+    });
+    // 주 CTA — 딥링크: logClick 후 location.href 만 (Android 딥링크 시 closeMessage 금지 — craft §3)
+    document.getElementById('iam-cta-primary').addEventListener('click', function () {
+      brazeBridge.logClick('전문가에게 확인받기');
+      location.href = 'bodoc://action/GoPublish';
+    });
+    // X — 명시적 닫기
+    document.getElementById('iam-close').addEventListener('click', function () {
+      brazeBridge.closeMessage();
+    });
+    // 위쪽 딤 탭 — 명시적 닫기
+    dim.addEventListener('click', function () {
+      brazeBridge.closeMessage();
+    });
+    // 끌어서 닫기: 손잡이는 언제나, 본문은 맨 위로 스크롤돼 있을 때만. 120px 넘기면 내려가며 닫고, 덜 끌면 제자리
+    var y0 = null, dy = 0;
+    sheet.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('#iam-cta-primary') || e.target.closest('#iam-close')) return;
+      if (!e.target.closest('#iam-grab') && body.scrollTop > 0) return;
+      y0 = e.clientY; dy = 0; sheet.classList.add('drag');
+    });
+    sheet.addEventListener('pointermove', function (e) {
+      if (y0 === null) return;
+      dy = Math.max(0, e.clientY - y0);
+      if (dy > 4 && sheet.setPointerCapture) { try { sheet.setPointerCapture(e.pointerId); } catch (err) { /* 캡처 실패해도 이동은 계속 */ } }
+      sheet.style.transform = 'translateY(' + dy + 'px)';
+      dim.style.opacity = String(1 - Math.min(dy / 400, 0.8));
+    });
+    var release = function () {
+      if (y0 === null) return;
+      y0 = null; sheet.classList.remove('drag');
+      if (dy > 120) {
+        sheet.style.transform = 'translateY(105%)'; dim.style.opacity = '0';
+        setTimeout(function () { brazeBridge.closeMessage(); }, 260);
+      } else {
+        sheet.style.transform = ''; dim.style.opacity = '';
+      }
+    };
+    sheet.addEventListener('pointerup', release);
+    sheet.addEventListener('pointercancel', release);
+  });
+  </script>
+</body>
+</html>

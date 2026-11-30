@@ -1,0 +1,37 @@
+<!doctype html>
+<!--
+  Role: 보닥 앱 데모의 홈 이전 플로우 진입 파일 — 카카오 로그인 동의부터 보험사 연결·서비스 선택까지(signup.js 가 그린다)
+  Key Features: index.html 과 같은 폰 프레임·상태바 셸, data.js → signup.js 순서 로드
+  Dependencies: style.css, screens2.css, signup.css, data.js, signup.js, img/
+  Notes: login.html 「카카오로 시작하기」 → #kakao, 미연결 홈(index.html#homenew)의 보험 연결 → #connect 로 들어온다.
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="robots" content="noindex, nofollow">
+<title>보닥 · 가입</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="screens2.css">
+<link rel="stylesheet" href="signup.css">
+<style>.phone, .status { background: #fff; }</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone">
+    <div class="status"><span id="clock">12:30</span>
+      <span class="icons">
+        <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5L.5 3.6a10.6 10.6 0 0115 0z" fill="#1d2024"/></svg>
+        <svg width="14" height="12" viewBox="0 0 14 12"><path d="M13 .5v11H1z" fill="#1d2024"/></svg>
+        <svg width="22" height="11" viewBox="0 0 22 11"><rect x=".5" y=".5" width="19" height="10" rx="2.5" fill="none" stroke="#1d2024" opacity=".5"/><rect x="2" y="2" width="14" height="7" rx="1.2" fill="#1d2024"/><rect x="20.5" y="3.5" width="1.2" height="4" rx=".6" fill="#1d2024" opacity=".5"/></svg>
+      </span>
+    </div>
+    <div id="screen"></div>
+  </div>
+</div>
+<script src="data.js"></script>
+<script src="signup.js"></script>
+</body>
+</html>

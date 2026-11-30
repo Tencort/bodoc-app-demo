@@ -1,0 +1,96 @@
+<!doctype html>
+<!--
+  Role: 보닥 앱 로그인 진입 화면(회원가입유도 1Day 캔버스의 login_page_reach 지점) — 실기기 녹화(2026-11-27, 사용자 제공) 참고로 추가
+  Key Features: index.html 과 같은 폰 프레임·상태바 셸 재사용, 「카카오로 시작하기」 → signup.html#kakao(가입 플로우)
+  Dependencies: style.css(셸 공용), img/logo.svg, img/login_illustration.png(녹화에서 크롭, 개인정보 없는 일러스트 영역만)
+  Notes: 홈 헤더 「메뉴」(app.js)로 들어온다. 이후 화면은 signup.html·signup.js 가 그린다(2026-11-30 녹화 기준).
+         카카오 동의·본인확인 화면은 2026-11-30 사용자 결정으로 더미 값(이메일·전화번호)으로 재현한다 — 녹화 속 실제 값은 쓰지 않는다.
+         ?iam=signup 을 붙이면 signup-churn-benefit IAM(v0010 Variant A)을 1.2초 뒤 띄운다 — iam.js 의 ?iam=a|b 패턴과 동일.
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f9f9f9">
+<meta name="robots" content="noindex, nofollow">
+<title>보닥 · 로그인</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="style.css">
+<style>
+  .login-screen { position:absolute; inset:0; background:#fff; display:flex; flex-direction:column; }
+  /* logo.svg 가 비율 유지 없음(preserveAspectRatio none)이라 세로 flex 안에서 가로로 늘어난다 — 폭을 원본 비율(38.3:22)로 고정 */
+  .login-logo { height:26px; width:45px; align-self:flex-start; margin:28px 0 0 24px; display:block; }
+  .login-illust { width:210px; margin:32px auto 0; display:block; }
+  .login-copy { text-align:center; font-size:19px; line-height:27px; font-weight:700; letter-spacing:-0.5px; color:var(--text-1); margin-top:24px; }
+  .login-dots { display:flex; justify-content:center; gap:6px; margin-top:28px; }
+  .login-dots span { width:6px; height:6px; border-radius:50%; background:#e9ebef; }
+  .login-dots span:nth-child(2) { background:#c6cad0; }
+  .login-foot { margin-top:auto; padding:0 20px 28px; }
+  .login-kakao { width:100%; height:52px; border-radius:12px; background:#fee500; color:#191600; font-size:16px; font-weight:700;
+    display:flex; align-items:center; justify-content:center; gap:8px; }
+  .login-kakao svg { width:18px; height:18px; }
+  .login-alt { display:block; width:100%; text-align:center; margin-top:16px; font-size:14px; color:var(--text-3); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone">
+    <div class="status"><span id="clock">12:30</span>
+      <span class="icons">
+        <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5L.5 3.6a10.6 10.6 0 0115 0z" fill="#1d2024"/></svg>
+        <svg width="14" height="12" viewBox="0 0 14 12"><path d="M13 .5v11H1z" fill="#1d2024"/></svg>
+        <svg width="22" height="11" viewBox="0 0 22 11"><rect x=".5" y=".5" width="19" height="10" rx="2.5" fill="none" stroke="#1d2024" opacity=".5"/><rect x="2" y="2" width="14" height="7" rx="1.2" fill="#1d2024"/><rect x="20.5" y="3.5" width="1.2" height="4" rx=".6" fill="#1d2024" opacity=".5"/></svg>
+      </span>
+    </div>
+    <div id="screen">
+      <div class="login-screen">
+        <img class="login-logo" src="img/logo.svg" alt="보닥">
+        <img class="login-illust" src="img/login_illustration.png" alt="">
+        <p class="login-copy">이럴 때 보험금 받을 수 있을까?<br>보닥에서 물어보세요</p>
+        <div class="login-dots"><span></span><span></span><span></span></div>
+        <div class="login-foot">
+          <button class="login-kakao" id="kakaoBtn">
+            <svg viewBox="0 0 24 24" fill="#191600"><path d="M12 3C6.5 3 2 6.4 2 10.6c0 2.7 1.8 5 4.6 6.4-.2.7-.7 2.6-.8 3-.1.4.2.4.3.3.2-.1 2.5-1.7 3.5-2.4.8.1 1.6.2 2.4.2 5.5 0 10-3.4 10-7.6S17.5 3 12 3z"/></svg>
+            카카오로 시작하기
+          </button>
+          <button class="login-alt" id="altBtn">다른 방법으로 로그인하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  // 카카오 로그인 동의 → 본인확인 → 가입 → 마이데이터 연결 흐름(signup.html)으로 이어진다 — 사용자 녹화 2026-11-30 기준
+  document.getElementById('kakaoBtn').addEventListener('click', function (e) { e.preventDefault(); location.href = 'signup.html' + location.search + '#kakao'; });
+  // 가입 과정 없이 바로 홈(보험 연결 완료 상태)으로 — 촬영 중 가입 흐름을 건너뛸 때 쓰는 지름길(2026-11-30 사용자 요청)
+  document.getElementById('altBtn').addEventListener('click', function () { location.href = 'index.html' + location.search + '#home'; });
+
+  // ?iam=signup 일 때만 signup-churn-benefit IAM(v0010 Variant A)을 1.2초 뒤 한 번 띄운다 — iam.js 의 ?iam=a|b 와 동일한 패턴
+  (function () {
+    const v = new URLSearchParams(location.search).get('iam');
+    if (v !== 'signup') return;
+    let frame = null;
+    setTimeout(function () {
+      frame = document.createElement('iframe');
+      frame.src = 'iam/iam-signup.html';
+      frame.title = '인앱메시지';
+      frame.setAttribute('allowtransparency', 'true');
+      frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;z-index:1000';
+      document.querySelector('.phone').appendChild(frame);
+    }, 1200);
+    window.addEventListener('message', function (e) {
+      const m = e.data || {};
+      if (m.iam === 'close' && frame) { frame.remove(); frame = null; }
+      if (m.iam === 'click' && m.label) {
+        if (frame) { frame.remove(); frame = null; }
+        const el = document.createElement('div');
+        el.textContent = '실제 앱에서는 카카오 회원가입으로 이동해요';
+        el.style.cssText = 'position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:1001;background:rgba(29,32,36,.88);color:#fff;font:500 14px Pretendard,sans-serif;padding:10px 16px;border-radius:12px;white-space:nowrap';
+        document.querySelector('.phone').appendChild(el);
+        setTimeout(function () { el.remove(); }, 2200);
+      }
+    });
+  })();
+</script>
+</body>
+</html>

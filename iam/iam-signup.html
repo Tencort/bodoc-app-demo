@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>보닥 가입 미완료 이탈자 이점 안내 v0010 — Variant A (v18 구조 풀스크린)</title>
+<!--
+  Role: 가입 미완료 이탈자에게 숨은 보험금 조회·중복 보장 확인·내 보험 정리 이점을 v18 시트 구조(제목 → 오브제 → 요약 카드 → 연결선 목록 3 → 하단 고정 CTA)로 안내하는 풀스크린 Custom HTML IAM (Variant A, 권장안)
+  Key Features: 아래→위 350ms 슬라이드업, 우상단 얇은 닫기, v18 타이포·간격 토큰 그대로, 360x720 한 화면 안, 높이 680px 이하에서 v18 .h640 규칙으로 압축
+  Dependencies: 없음 (단일 파일 인라인). 이미지는 Media Library placeholder 토큰 — 업로드 후 CDN URL 로 치환
+  Notes: v0010 — CTA 문구 「카카오로 시작하기」(이동값은 그대로 카카오 회원가입).
+         v0009 — 글자 선택·드래그·길게 눌러 메뉴 막음(user-select·touch-callout).
+         v0008 — 실기기에서 버튼 무반응·폰트 대체 확인 → ab.BridgeReady 를 window 에서 수신, Pretendard @font-face 선언(SemiBold·Regular 자산 ID 정정).
+         v0007 — 오브제 동전 제거, 숨은 보험금 행에 잔액 10조 원(금융위원회 2025년 말 10조3천억 원) 추가, CTA 문구 회원가입하기.
+         CSS 수치 정본은 boodc_marketing_braze/experiments/261117-design-codex/v18/index.html. 배선·폰트 블록은 v0005 Variant A 승계.
+         HTML IAM 은 WebView 라 끌어서 닫기를 못 한다 — v18 의 손잡이·딤은 넣지 않았다.
+         요약 카드는 카피가 v18 보다 길어 칩을 제목 줄 오른쪽으로 옮겼다(설명 줄이 카드 폭 전체를 쓰게 — 두 줄로 꺾이면 카드가 커져 목록이 CTA 에 가린다).
+         진입 애니메이션은 fill-mode backwards — 종료 후 transform 이 남으면 고정 닫기 버튼의 기준이 바뀐다.
+  데모앱 적용 Notes: bodoc-marketing/outputs/bodoc/braze-iam/signup-churn-benefit/v0010/variants/variant-a.html 그대로 복사한 것이다 — 이 파일을 직접 고치지 않는다(카피·수치 변경은 원본 쪽에서).
+         <body> 바로 아래에 가짜 브리지 스텁만 추가했다(login.html 의 ?iam=signup 미리보기용, Braze 밖에서 버튼이 눌리게 하려고). 실제 발송본에는 없는 블록이다.
+-->
+<style>
+  /* 로컬 프리뷰에서 Braze 자산 폰트가 없을 때 굵기가 무너지지 않도록 설치 폰트 별칭을 둔다 (외부 참조 없음) */
+  @font-face { font-family: 'iam-fb-bold'; src: local('Pretendard-Bold'), local('Pretendard Bold'), local('AppleSDGothicNeo-Bold'), local('Malgun Gothic Bold'), local('MalgunGothicBold'), local('NotoSansKR-Bold'); }
+  @font-face { font-family: 'iam-fb-semibold'; src: local('Pretendard-SemiBold'), local('Pretendard SemiBold'), local('AppleSDGothicNeo-SemiBold'), local('Malgun Gothic Bold'), local('MalgunGothicBold'), local('NotoSansKR-Medium'); }
+  @font-face { font-family: 'iam-fb-regular'; src: local('Pretendard-Regular'), local('Pretendard Regular'), local('AppleSDGothicNeo-Regular'), local('Malgun Gothic'), local('MalgunGothic'), local('NotoSansKR-Regular'); }
+
+  /* Braze 폰트 자산 — Braze 가 만든 인앱메시지와 같은 방식으로 이름과 파일 주소를 함께 선언한다.
+     이름만 두면 기기에서 파일을 못 찾아 시스템 폰트로 대체된다(2026-11-18 실기기 확인) */
+  @font-face { font-family: 'Pretendard-Bold.otf:65eea035affddd004d709b51'; src: url('https://braze-images.com/appboy/communication/assets/font_assets/files/65eea035affddd004d709b51/original.otf') format('opentype'); font-display: swap; }
+  @font-face { font-family: 'Pretendard-SemiBold.otf:65eea036ec8304004de2a367'; src: url('https://braze-images.com/appboy/communication/assets/font_assets/files/65eea036ec8304004de2a367/original.otf') format('opentype'); font-display: swap; }
+  @font-face { font-family: 'Pretendard-Regular.otf:65eea038700f1c004dd8241d'; src: url('https://braze-images.com/appboy/communication/assets/font_assets/files/65eea038700f1c004dd8241d/original.otf') format('opentype'); font-display: swap; }
+
+  /* 프로덕션 폰트 — Braze 자산 문자열 블록 (iam.md). 굵기는 폰트 파일이 정하므로 요소 규칙에서 font-weight 를 다시 주지 않는다 */
+  .font-bold     { font-family: 'Pretendard-Bold.otf:65eea035affddd004d709b51', 'iam-fb-bold', -apple-system, sans-serif;         font-weight: 300; letter-spacing: -0.5px; }
+  .font-semibold { font-family: 'Pretendard-SemiBold.otf:65eea036ec8304004de2a367', 'iam-fb-semibold', -apple-system, sans-serif; font-weight: 300; letter-spacing: -0.5px; }
+  .font-regular  { font-family: 'Pretendard-Regular.otf:65eea038700f1c004dd8241d', 'iam-fb-regular', -apple-system, sans-serif;    font-weight: 300; }
+
+  /* v18 색 토큰 그대로 */
+  :root {
+    --ink: #191F28;
+    --t2: #333D4B;
+    --sub: #8B95A1;
+    --g1: #F4F5F7;
+    --line: #E5E8EB;
+    --chip-text: #4E5968;
+    --dot-bg: #E8F8FF;
+    --cyan: #16C5FF;
+    --blue: #1E86FA;
+    --white: #FFFFFF;
+    --white-0: #FFFFFF00;   /* 페이드 시작점 — raw rgba 대신 8자리 hex */
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  /* 웹뷰 기본값이라 글자를 길게 눌러 선택·드래그할 수 있었다(2026-11-18 실기기) — 앱 화면처럼 선택·복사 메뉴·이미지 끌기를 막는다 */
+  body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  img { -webkit-user-drag: none; pointer-events: none; }
+  html { height: 100%; background: transparent; }
+
+  /* 풀스크린 컨테이너 — body 가 아래에서 올라오는 시트다 */
+  body {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: transparent;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    animation: iam-sheet-up 350ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
+  }
+  @keyframes iam-sheet-up {
+    from { transform: translateY(100%); }
+    to   { transform: none; }
+  }
+
+  /* 줄바꿈 정규화 — 한국어 어절 단위로 끊고, 헤드라인은 줄 길이 균형 */
+  body, body * { word-break: keep-all; overflow-wrap: break-word; text-wrap-style: pretty; }
+  h1, h2, h3 { text-wrap-style: balance; }
+
+  /* 시트 — 흰 면을 래퍼에 둬야 루트 캔버스로 전파되지 않고 시트와 함께 올라온다. 본문 + 하단 고정 foot 의 세로 flex */
+  .sheet { position: relative; height: 100%; background: var(--white); display: flex; flex-direction: column; }
+  .body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: none; padding-bottom: 20px; scrollbar-width: none; }
+  .body::-webkit-scrollbar { display: none; }
+
+  /* 닫기 — 흰 바탕 위라 배경 없이 얇은 잉크 X. 터치 영역은 44px 확보 */
+  .close {
+    position: absolute;
+    top: calc(env(safe-area-inset-top) + 8px);
+    right: 10px;
+    width: 44px;
+    height: 44px;
+    border: none;
+    background: none;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 20;
+  }
+  .close:active { opacity: 0.5; }
+  .close svg { width: 16px; height: 16px; }
+
+  /* 제목 — v18 .tt (22/30 700 -0.6px, 좌우 24). 위 여백은 닫기 버튼 아래에서 시작 */
+  .tt { padding: 0 24px; margin-top: calc(env(safe-area-inset-top) + 56px); font-size: 22px; line-height: 30px; letter-spacing: -0.6px; color: var(--ink); }
+
+  /* 오브제 — v18 124px 박스. 동전을 뺀 정사각(535x535) 돋보기라 contain */
+  /* 동전을 빼고 정사각으로 잘라 돋보기가 상자를 꽉 채운다 — 안쪽 여백으로 v0006 돋보기 크기(약 96px)에 맞추고 상자 높이·간격은 그대로 둔다 */
+  .obj { display: block; width: 124px; height: 124px; padding: 14px; margin: 20px auto 0; object-fit: contain; }
+
+  /* 요약 카드 — v18 .card 수치. 칩만 제목 줄 오른쪽으로 옮겨 설명이 카드 폭 전체를 쓰게 했다 */
+  .card { margin: 22px 24px 0; min-height: 72px; border-radius: 16px; background: var(--g1); display: flex; align-items: center; padding: 12px 18px 12px 24px; gap: 17px; }
+  .card .ci { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--blue); color: var(--white); display: grid; place-items: center; }
+  .card .ci svg { width: 13px; height: 13px; }
+  .card .cx { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; column-gap: 6px; align-items: center; }
+  .card b { display: block; font-size: 17px; line-height: 24px; letter-spacing: -0.5px; color: var(--t2); }
+  .card b .nw { white-space: nowrap; }
+  .card small { grid-column: 1 / -1; display: block; font-size: 14px; line-height: 20px; color: var(--sub); letter-spacing: -0.3px; margin-top: 1px; }
+  .card .gp { align-self: start; margin-top: 0; height: 25px; padding: 0 10px; border-radius: 999px; background: var(--line); color: var(--chip-text); font-size: 13px; line-height: 25px; letter-spacing: -0.2px; white-space: nowrap; }
+
+  /* 연결선 목록 — v18 .steps/.st/.dot 그대로, 라벨 없음 */
+  .steps { padding: 0 20px 0 24px; margin-top: 26px; }
+  .st { position: relative; display: flex; gap: 15px; min-height: 64px; }
+  .st:not(:last-child)::after { content: ''; position: absolute; left: 14px; top: 36px; bottom: 4px; width: 1.5px; background: var(--line); border-radius: 1px; }
+  .dot { flex: none; width: 29px; height: 29px; border-radius: 50%; background: var(--dot-bg); color: var(--blue); display: grid; place-items: center; }
+  .dot svg { width: 15px; height: 15px; }
+  .st .tx { flex: 1; min-width: 0; }
+  .st b { display: block; font-size: 17px; line-height: 24px; color: var(--t2); letter-spacing: -0.5px; margin-top: 2px; }
+  /* 1행은 설명이 두 줄이라 기본 64px 를 넘는다 — 다른 행과 같은 행간(설명 끝 → 다음 제목)이 되도록 높이를 더 준다 */
+  #iam-step-1 { min-height: 84px; }
+  .st small { display: block; font-size: 14px; line-height: 20px; color: var(--sub); letter-spacing: -0.3px; }
+
+  /* 하단 고정 — v18 .foot: 위로 흰 페이드 24px + CTA + 안내 */
+  .foot { flex: none; position: relative; padding: 0 19px calc(env(safe-area-inset-bottom) + 12px); background: var(--white); }
+  .foot::before { content: ''; position: absolute; left: 0; right: 0; top: -24px; height: 24px; background: linear-gradient(var(--white-0), var(--white)); pointer-events: none; }
+  #iam-cta-primary {
+    display: block;
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    height: 54px;
+    border: none;
+    border-radius: 18px;
+    background: var(--cyan);
+    color: var(--white);
+    font-size: 17px;
+    line-height: 54px;
+    letter-spacing: -0.3px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 120ms ease-out, opacity 120ms ease-out;
+  }
+  #iam-cta-primary:active { transform: scale(0.98); opacity: 0.92; }
+  .note { text-align: center; font-size: 13px; line-height: 18px; color: var(--sub); letter-spacing: -0.2px; margin-top: 16px; }
+
+  /* 낮은 화면(360x640 Braze 프리뷰 등) — v18 .h640 규칙: 위 여백·오브제·간격만 줄여 목록 3줄이 CTA 위에 보이게 */
+  @media (max-height: 680px) {
+    .tt { margin-top: calc(env(safe-area-inset-top) + 44px); }
+    .obj { width: 84px; height: 84px; padding: 10px; margin-top: 12px; }
+    .card { margin-top: 14px; min-height: 66px; padding-top: 10px; padding-bottom: 10px; }
+    .steps { margin-top: 20px; }
+    .st { min-height: 58px; }
+    #iam-step-1 { min-height: 78px; }
+  }
+
+  /* 태블릿 — 본문 폭을 묶어 줄 길이가 지나치게 길어지지 않게 */
+  @media (min-width: 600px) {
+    .body-inner, .foot-inner { max-width: 560px; margin-left: auto; margin-right: auto; }
+  }
+
+  /* 모션 접근성 — 진입 슬라이드·프레스 전부 끈다 */
+  @media (prefers-reduced-motion: reduce) {
+    body { animation: none; }
+    #iam-cta-primary { transition: none; }
+    #iam-cta-primary:active { transform: none; }
+  }
+</style>
+</head>
+<body id="iam-fullscreen-body">
+  <script>
+    // 데모앱 미리보기 전용 가짜 브리지 — Braze 밖에서는 ab.BridgeReady 가 오지 않아 버튼이 안 눌린다 (iam-a.html 과 같은 패턴)
+    window.brazeBridge = {
+      logClick: function (label) { try { parent.postMessage({ iam: 'click', label: label || '' }, '*'); } catch (e) { /* 단독으로 열면 부모가 없다 */ } },
+      closeMessage: function () { try { parent.postMessage({ iam: 'close' }, '*'); } catch (e) { /* 단독으로 열면 부모가 없다 */ } }
+    };
+  </script>
+  <div id="iam-fullscreen" class="sheet" role="dialog" aria-modal="true" aria-labelledby="iam-header">
+
+    <button id="iam-close" class="close" type="button" aria-label="닫기">
+      <svg id="iam-close-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M2 2L14 14M14 2L2 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+    </button>
+
+    <div id="iam-body" class="body">
+      <div id="iam-body-inner" class="body-inner">
+        <h1 id="iam-header" class="tt font-bold">보험 고민,<br>1분 만에 제대로 끝내 보세요</h1>
+
+        <img id="iam-obj-hero" class="obj" src="https://braze-images.com/appboy/communication/assets/image_assets/images/6afd2bc5d0d87500be73a663/original.png?1794976709" alt="" width="535" height="535">
+
+        <!-- 요약 카드 -->
+        <div id="iam-card" class="card">
+          <span id="iam-card-icon" class="ci" aria-hidden="true">
+            <svg id="iam-card-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5L8 17.5l4-10 4 10 3.5-11M3.5 12.5h17"/></svg>
+          </span>
+          <div id="iam-card-text" class="cx">
+            <b id="iam-card-title" class="font-semibold">내 숨은 보험금 <span id="iam-card-title-amount" class="nw">? ? ? 만원</span></b>
+            <span id="iam-card-chip" class="gp font-semibold">조회 전</span>
+            <small id="iam-card-desc" class="font-regular">내 보험을 연결하면 바로 조회돼요</small>
+          </div>
+        </div>
+
+        <!-- 연결선 목록 3행 -->
+        <div id="iam-steps" class="steps">
+          <div id="iam-step-1" class="st">
+            <span id="iam-step-1-dot" class="dot" aria-hidden="true">
+              <svg id="iam-step-1-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
+            </span>
+            <div id="iam-step-1-text" class="tx">
+              <b id="iam-step-1-head" class="font-bold">숨은 보험금 조회</b>
+              <small id="iam-step-1-desc" class="font-regular">아직 안 찾아간 숨은 보험금 10조 원,<br>내 보험금이 있는지 찾아요</small>
+            </div>
+          </div>
+          <div id="iam-step-2" class="st">
+            <span id="iam-step-2-dot" class="dot" aria-hidden="true">
+              <svg id="iam-step-2-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="11" height="11" rx="2.5"/><rect x="9.5" y="9.5" width="11" height="11" rx="2.5"/></svg>
+            </span>
+            <div id="iam-step-2-text" class="tx">
+              <b id="iam-step-2-head" class="font-bold">중복 보장 확인</b>
+              <small id="iam-step-2-desc" class="font-regular">같은 보장에 보험료가 겹쳐 나가는지 살펴봐요</small>
+            </div>
+          </div>
+          <div id="iam-step-3" class="st">
+            <span id="iam-step-3-dot" class="dot" aria-hidden="true">
+              <svg id="iam-step-3-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3" width="15" height="18" rx="3"/><path d="M8.5 8.5h7M8.5 12.5h7M8.5 16.5h4"/></svg>
+            </span>
+            <div id="iam-step-3-text" class="tx">
+              <b id="iam-step-3-head" class="font-bold">내 보험 한눈에 정리</b>
+              <small id="iam-step-3-desc" class="font-regular">보장 범위와 월 납입금액을 한 화면에 모아요</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 하단 고정 CTA + 안내 -->
+    <div id="iam-footer" class="foot">
+      <div id="iam-footer-inner" class="foot-inner">
+        <button id="iam-cta-primary" class="font-semibold" type="button">카카오로 시작하기</button>
+        <p id="iam-note" class="note font-regular">가입 후 내 보험을 연결하면 확인할 수 있어요</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.brazeBridge = window.brazeBridge || window.appboyBridge || {};
+    // Braze 는 ab.BridgeReady 를 window 에 쏜다(공식 문서). 이미 주입된 경우·document 로 오는 경우까지 한 번만 실행한다
+    brazeBridge.BridgeReady = function (callback) {
+      var done = false;
+      function run() {
+        if (done) return;
+        done = true;
+        // 부트스트랩이 빈 객체를 먼저 넣어 두므로, 구버전 SDK 가 주입한 레거시 브리지로 바꿔 끼운다
+        if (typeof window.brazeBridge.closeMessage !== 'function' && window.appboyBridge) {
+          window.brazeBridge = window.appboyBridge;
+        }
+        callback();
+      }
+      // 스크립트 실행 전에 이미 주입됐다면(부트스트랩 별칭이 실제 브리지를 잡음) 바로 실행한다
+      if (typeof window.brazeBridge.closeMessage === 'function') {
+        run();
+      }
+      window.addEventListener('ab.BridgeReady', run, false);
+      document.addEventListener('ab.BridgeReady', run, false);
+    };
+
+    brazeBridge.BridgeReady(function () {
+      // 닫기는 링크 이동이 없는 명시적 dismiss 라 closeMessage 를 쓴다
+      document.getElementById('iam-close').addEventListener('click', function () {
+        brazeBridge.closeMessage();
+      });
+      // 딥링크 CTA — Android 에서는 SDK 가 이동 시 자동으로 닫으므로 closeMessage 를 부르지 않는다
+      document.getElementById('iam-cta-primary').addEventListener('click', function () {
+        brazeBridge.logClick('카카오로 시작하기');
+        location.href = 'bodoc://action/Login?method=kakao';
+      });
+    });
+  </script>
+</body>
+</html>
